@@ -1,0 +1,12 @@
+{
+  "appId": "com.pulsewars.ar",
+  "appName": "Pulse Wars AR",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true
+  },
+  "server": {
+    "cleartext": true
+  }
+}

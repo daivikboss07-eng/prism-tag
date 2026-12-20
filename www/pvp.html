@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pulse Wars AR — Real-World PvP Laser Tag</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="pvp.css" />
+</head>
+<body>
+  <video id="cam-video" autoplay playsinline muted></video>
+  <div id="vig-dmg" class="vignette dmg"></div>
+  <div id="vig-heal" class="vignette heal"></div>
+  <div id="toast-box" class="toast-box"></div>
+
+  <!-- ==================== 1. SETUP SCREEN ==================== -->
+  <section id="setup-screen" class="screen active">
+    <div class="wrap">
+      <div class="head-bar">
+        <div>
+          <div class="brand-t">PULSE WARS <span>REAL PvP</span></div>
+          <div class="brand-s">FRIENDS ONLY · NO DRONES · GPS MEDKIT SPOTS</div>
+        </div>
+        <a href="index.html" class="btn sm">3D PRACTICE ARENA</a>
+      </div>
+
+      <div id="transport-status" class="transport-pill warn">Checking connection mode...</div>
+
+      <div class="card">
+        <h3>1. YOUR PLAYER PROFILE</h3>
+        <div class="row">
+          <div>
+            <label class="lbl" for="my-name">YOUR NAME</label>
+            <input id="my-name" class="inp" type="text" maxlength="12" value="PLAYER" />
+          </div>
+          <div>
+            <label class="lbl" for="my-gun">YOUR BLASTER (UNIQUE TRAIT)</label>
+            <select id="my-gun" class="inp">
+              <option value="viper">VIPER — Precision Crit (FREE · starter)</option>
+              <option value="pulse">PULSE — Momentum Rapid (280 L)</option>
+              <option value="scatter">SCATTER — EMP Radar Jam (420 L)</option>
+              <option value="rail">RAIL — Shield Pierce (650 L)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="lbl">YOUR SHIRT / BADGE COLOR (What friends shoot!)</label>
+          <div id="color-picker" class="color-row"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>2. CONNECT WITH FRIENDS (HOTSPOT / WI-FI)</h3>
+        <div class="row">
+          <button id="btn-host" class="btn primary">HOST NEW ROOM</button>
+        </div>
+        <div class="row" style="margin-top:4px;">
+          <input id="join-code-input" class="inp" type="text" maxlength="6" placeholder="ENTER 4-LETTER CODE" style="text-transform:uppercase;letter-spacing:3px;text-align:center;" />
+          <button id="btn-join" class="btn cyan">JOIN ROOM</button>
+        </div>
+        <div class="info-note">
+          <b>Same Wi-Fi / Hotspot (zero internet):</b> Run <code>node server.js</code> on a PC <i>or</i> Android phone (Termux) and open the shown URL on every friend's phone.<br/>
+          <b>Phone-only P2P (with mobile data):</b> Open this game on any HTTPS link — tap <b>HOST NEW ROOM</b> and share the 4-letter code (no laptop needed!).
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. ROOM LOBBY & GPS MEDKIT MAP ==================== -->
+  <section id="lobby-screen" class="screen">
+    <div class="wrap">
+      <div class="head-bar">
+        <div>
+          <div class="brand-t">ROOM <span id="lobby-code">----</span></div>
+          <div class="brand-s" id="lobby-transport-label">CONNECTED</div>
+        </div>
+        <button id="btn-leave-room" class="btn sm">LEAVE</button>
+      </div>
+
+      <!-- Mode & Rules (Host Controls) -->
+      <div class="card" id="host-rules-card">
+        <h3>MATCH RULES (NO DRONES / NO BOTS)</h3>
+        <div class="row">
+          <button id="mode-ffa" class="btn seg active">FREE-FOR-ALL</button>
+          <button id="mode-teams" class="btn seg">TEAMS (RED vs BLUE)</button>
+        </div>
+        <div class="row">
+          <div>
+            <label class="lbl" for="target-kills">TAGS TO WIN</label>
+            <input id="target-kills" class="inp" type="number" min="3" max="50" value="10" />
+          </div>
+          <div>
+            <label class="lbl" for="hit-mode">HIT VERIFICATION</label>
+            <select id="hit-mode" class="inp">
+              <option value="cv">Color Vest / Badge (Auto Lock)</option>
+              <option value="hybrid">Auto Lock + Honor Fallback</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl" for="radar-mode">ENEMY GPS RADAR</label>
+            <select id="radar-mode" class="inp">
+              <option value="on">Always On (Fast Action)</option>
+              <option value="off">Stealth (Medkits Only)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Players Connected -->
+      <div class="card">
+        <div class="head-bar">
+          <h3>CONNECTED FRIENDS (<span id="player-count">1</span>)</h3>
+          <button id="btn-switch-team" class="btn sm" style="display:none;">SWITCH TEAM</button>
+        </div>
+        <div id="lobby-players" class="player-list"></div>
+      </div>
+
+      <!-- Outdoor GPS Medkit Spots Setup -->
+      <div class="card">
+        <div class="head-bar">
+          <h3>GPS MEDKIT SPOTS (<span id="lobby-spot-count">0</span>)</h3>
+          <button id="btn-sim-toggle" class="btn sm">DEMO GPS</button>
+        </div>
+        <div class="lobby-map-wrap">
+          <canvas id="lobby-radar" width="150" height="150"></canvas>
+          <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px;">
+            <div class="info-note" id="gps-status-txt">Waiting for GPS signal...</div>
+            <div id="host-spot-btns" style="display:flex;flex-direction:column;gap:7px;">
+              <div class="row">
+                <button id="btn-auto-15" class="btn sm green">AUTO 15m YARD</button>
+                <button id="btn-auto-25" class="btn sm green">AUTO 25m STREET</button>
+                <button id="btn-auto-40" class="btn sm green">AUTO 40m PARK</button>
+              </div>
+              <div class="row">
+                <button id="btn-drop-med" class="btn sm cyan">✚ DROP MEDKIT HERE</button>
+                <button id="btn-drop-mega" class="btn sm" style="border-color:var(--gold);color:var(--gold);">★ DROP MEGA HERE</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="lobby-spots-list" class="spot-chips"></div>
+      </div>
+
+      <button id="btn-open-badge-lobby" class="btn cyan">SHOW MY CHEST TARGET BADGE</button>
+      <button id="btn-start-match" class="btn primary" style="font-size:16px;padding:15px;">START REAL-WORLD MATCH</button>
+    </div>
+  </section>
+
+  <!-- ==================== 3. ACTIVE REAL-WORLD CAMERA HUD ==================== -->
+  <section id="hud-screen" class="screen">
+    <div class="hud-radar-box">
+      <canvas id="hud-radar" width="112" height="112"></canvas>
+      <div class="radar-lbl" id="hud-gps-acc">GPS ±--m</div>
+    </div>
+
+    <div class="hud-top">
+      <div class="score-pill">
+        <span id="hud-score-left" style="color:var(--cyan);">KILLS 0</span>
+        <span id="hud-timer" style="color:#fff;">05:00</span>
+        <span id="hud-score-right" style="color:var(--red);">GOAL 10</span>
+      </div>
+      <div class="hud-med-pill">✚ <b id="hud-med-active">0</b></div>
+    </div>
+
+    <div id="med-compass" class="med-compass">
+      <span id="med-arrow" style="display:inline-block;">▲</span>
+      <span id="med-dist">NO MEDKIT</span>
+    </div>
+
+    <div class="hud-right-btns">
+      <button id="btn-badge" class="chip-btn gold">BADGE</button>
+      <button id="btn-calibrate" class="chip-btn">CALIBRATE</button>
+      <button id="btn-end-match" class="chip-btn" style="border-color:var(--red);color:#ff90a2;">END</button>
+    </div>
+
+    <div id="cv-reticle" class="cv-reticle"></div>
+    <div id="lock-label" class="lock-label">AIM AT FRIEND'S COLOR VEST</div>
+
+    <div id="proof-card" class="proof-card">
+      <img id="proof-img" alt="Hit proof" />
+      <div id="proof-txt">HIT PROOF</div>
+    </div>
+
+    <!-- Indoor Demo GPS D-pad (only visible in Demo mode) -->
+    <div id="sim-pad" class="sim-pad">
+      <div></div><button data-dir="n">▲</button><div></div>
+      <button data-dir="w">◀</button><button data-dir="s">▼</button><button data-dir="e">▶</button>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="vitals">
+        <div class="v-txt"><span style="color:var(--cyan);">SH</span><span id="hud-sh-val">25</span></div>
+        <div class="v-bar"><div id="hud-sh-fill" class="v-fill sh" style="width:33%;"></div></div>
+        <div class="v-txt"><span style="color:var(--green);">HP</span><span id="hud-hp-val">100</span></div>
+        <div class="v-bar"><div id="hud-hp-fill" class="v-fill hp" style="width:100%;"></div></div>
+      </div>
+
+      <button id="btn-fire" class="fire-btn">FIRE</button>
+
+      <div class="side-tools">
+        <button id="btn-spray" class="util-chip green">✚ SPRAY (<b id="hud-spray-cnt">1</b>)</button>
+        <button id="btn-cam-toggle" class="util-chip">CAM ON</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. RESPAWN OVERLAY ==================== -->
+  <div id="respawn-overlay" class="overlay-full">
+    <h2>ELIMINATED!</h2>
+    <div id="respawn-by" style="font-size:18px;font-weight:700;margin-bottom:8px;">Tagged by friend</div>
+    <img id="respawn-proof" style="width:190px;border-radius:10px;border:2px solid #fff;margin-bottom:10px;display:none;" alt="" />
+    <div style="font-family:var(--display);font-size:24px;">RESPAWN IN <span id="respawn-sec">5</span>s</div>
+    <div style="font-size:13px;color:#ffd0d8;margin-top:6px;">Move to a nearby Medkit spot after respawning!</div>
+  </div>
+
+  <!-- ==================== 5. FULL-SCREEN CHEST TARGET BADGE ==================== -->
+  <div id="badge-overlay" class="overlay-full">
+    <div id="badge-ring" class="badge-ring">
+      <div id="badge-name" class="badge-name">PLAYER</div>
+      <div id="badge-color-lbl" style="font-size:14px;font-weight:800;letter-spacing:2px;margin-top:4px;color:#fff;">RED TARGET</div>
+      <div id="badge-hp" class="badge-hp">HP 100</div>
+    </div>
+    <button id="btn-close-badge" class="btn" style="margin-top:24px;background:rgba(0,0,0,0.75);border-color:#fff;">TAP TO CLOSE BADGE</button>
+  </div>
+
+  <!-- ==================== 6. MATCH RESULTS ==================== -->
+  <section id="end-screen" class="screen">
+    <div class="end-card">
+      <h2 id="end-title">MATCH OVER</h2>
+      <div id="end-board" class="lb-list"></div>
+      <div class="row">
+        <button id="btn-back-lobby" class="btn primary">BACK TO ROOM</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/audio.js"></script>
+  <script src="js/cv.js"></script>
+  <script src="js/gps.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/pvp.js"></script>
+</body>
+</html>

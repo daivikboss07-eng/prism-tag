@@ -1,0 +1,19 @@
+{
+  "name": "pulse-wars-ar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pulse Wars AR — Real-world multiplayer laser tag with GPS medkit spots",
+  "scripts": {
+    "start": "node server.js",
+    "apk:init": "npm install @capacitor/core @capacitor/cli @capacitor/android && npx cap add android && npx cap sync android",
+    "apk:sync": "node scripts/prepare-www.js && npx cap sync android",
+    "apk:debug": "npm run apk:sync && cd android && gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2"
+  }
+}

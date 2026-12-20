@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pulse Wars AR — Laser Tag Party</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Live AR Camera Backdrop (active when AR CAM toggled ON) -->
+  <video id="ar-video" autoplay playsinline muted></video>
+
+  <!-- Main 3D WebAR / Tactical Arena Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Full-screen status vignettes -->
+  <div id="vignette-dmg" class="vignette dmg"></div>
+  <div id="vignette-heal" class="vignette heal"></div>
+  <div id="vignette-flash" class="vignette flash"></div>
+
+  <!-- Global Notification Toasts -->
+  <div id="toast-box" class="toast-box"></div>
+
+  <!-- ==================== LOBBY SCREEN ==================== -->
+  <section id="lobby-screen" class="screen active">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-logo">◈</div>
+        <div>
+          <div class="brand-title">PULSE WARS <span>AR</span></div>
+          <div class="brand-sub">LASER TAG PARTY · MEDKIT SPOT ARENA</div>
+        </div>
+      </div>
+
+      <div class="top-pills">
+        <a href="pvp.html" class="pill" style="text-decoration:none;color:#05131f;background:linear-gradient(90deg,#ff3e66,#ffb020);border:none;font-family:var(--display);font-size:12px;letter-spacing:1px;">REAL PvP (FRIENDS)</a>
+        <div class="pill level-pill" id="top-level">LVL 1</div>
+        <div class="pill bucks-pill"><span>◆</span> <b id="top-bucks">240</b></div>
+        <div class="pill crate-pill"><span>⬡</span> <b id="top-crates">1</b></div>
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <main class="lobby-grid">
+      <!-- Navigation Tabs -->
+      <nav class="lobby-tabs">
+        <button class="tab-btn active" data-tab="play">PLAY</button>
+        <button class="tab-btn" data-tab="loadout">LOADOUT & SKINS</button>
+        <button class="tab-btn" data-tab="drops">SUPPLY DROPS</button>
+        <button class="tab-btn" data-tab="ranks">LEADERBOARD</button>
+      </nav>
+
+      <!-- TAB: PLAY -->
+      <div id="tab-play" class="tab-panel active">
+        <div class="lobby-hero-row">
+          <div class="mode-list">
+            <button class="mode-card selected" data-mode="solo">
+              <div class="mode-badge solo">SOLO</div>
+              <div class="mode-title">Drones & Bosses</div>
+              <div class="mode-desc">Fight Scout, Striker & Shield drones + multi-stage Bosses every 3rd wave. Bosses drop Mega Medkits!</div>
+            </button>
+            <button class="mode-card" data-mode="ffa">
+              <div class="mode-badge ffa">FFA · 4P</div>
+              <div class="mode-title">Free-For-All</div>
+              <div class="mode-desc">Everyone for themselves! Out-tag 3 smart AI bots that actively race you for arena Medkits.</div>
+            </button>
+            <button class="mode-card" data-mode="teams">
+              <div class="mode-badge teams">3v3 TEAMS</div>
+              <div class="mode-title">Squad Battle</div>
+              <div class="mode-desc">Alpha (Cyan) vs Omega (Magenta) first to 20 tags. Share your room code for squad setup.</div>
+            </button>
+          </div>
+
+          <aside class="lobby-side-card">
+            <label class="field-label" for="player-name-input">CALLSIGN</label>
+            <input id="player-name-input" class="text-input" type="text" maxlength="14" value="PLAYER_1" />
+
+            <div class="room-box">
+              <div>
+                <div class="field-label">ROOM CODE (LOCAL SQUAD)</div>
+                <div class="room-code" id="room-code-display">K7QX</div>
+              </div>
+              <button id="btn-new-room" class="ghost-btn">NEW</button>
+            </div>
+
+            <div class="spot-legend">
+              <div class="field-label">MEDKIT & ARENA SPOTS</div>
+              <div class="legend-item"><span class="dot med"></span> Field Medkits (+35 HP) · 4 Side Spots</div>
+              <div class="legend-item"><span class="dot trauma"></span> Trauma Kits (+55 HP) · North & South</div>
+              <div class="legend-item"><span class="dot mega"></span> Mega Medkit (+100 HP) · Center Pad</div>
+              <div class="legend-item"><span class="dot shield"></span> Shield Cell & Overcharge · Flanks</div>
+            </div>
+
+            <button id="btn-play" class="cta-btn">DEPLOY INTO ARENA</button>
+            <div class="controls-hint">
+              <b>WASD</b> Move · <b>Mouse/Drag</b> Aim · <b>Click/Space</b> Fire · <b>Q</b> Cooldown · <b>F</b> Flashbang · <b>C</b> Med-Spray · <b>E</b> Grab Medkit
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- TAB: LOADOUT & SKINS -->
+      <div id="tab-loadout" class="tab-panel">
+        <div class="loadout-section">
+          <h3>BLASTERS</h3>
+          <div id="loadout-weapons" class="card-grid cols-4"></div>
+        </div>
+        <div class="loadout-section">
+          <h3>BLASTER SKINS <span class="cosmetic-note">Cosmetic Only — Equal Stats</span></h3>
+          <div id="loadout-skins" class="card-grid cols-4"></div>
+        </div>
+        <div class="loadout-split">
+          <div class="loadout-section">
+            <h3>LASER TRACERS</h3>
+            <div id="loadout-tracers" class="card-grid cols-3"></div>
+          </div>
+          <div class="loadout-section">
+            <h3>TAG CARDS</h3>
+            <div id="loadout-cards" class="card-grid cols-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: SUPPLY DROPS -->
+      <div id="tab-drops" class="tab-panel">
+        <div class="drops-panel">
+          <div class="crate-showcase">
+            <div class="crate-holo">⬡</div>
+            <h2>AR SUPPLY DROP</h2>
+            <p>Unlock cosmetic skins, custom shot tracers & signature Tag Cards across 4 rarity tiers.</p>
+            <div class="rarity-strip">
+              <span class="r-pill common">COMMON</span>
+              <span class="r-pill rare">RARE</span>
+              <span class="r-pill epic">EPIC</span>
+              <span class="r-pill prism">PRISM</span>
+            </div>
+            <button id="btn-open-drop" class="cta-btn"><span id="drop-count-label">OPEN CRATE (1 FREE)</span></button>
+            <div id="drop-result" class="drop-result"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: LEADERBOARD -->
+      <div id="tab-ranks" class="tab-panel">
+        <div class="lb-card">
+          <h3>GLOBAL RANKINGS</h3>
+          <table class="lb-table">
+            <thead>
+              <tr><th>RANK</th><th>PLAYER</th><th>LVL</th><th>TAGS</th><th>WINS</th><th>MEDKITS</th></tr>
+            </thead>
+            <tbody id="leaderboard-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ==================== ACTIVE HUD ==================== -->
+  <section id="hud-screen" class="screen hud-layer">
+    <!-- Top Center Match Score & Mode -->
+    <div class="hud-top">
+      <div class="hud-score-box">
+        <span id="hud-score-left" class="sc-left">WAVE 1</span>
+        <span id="hud-timer" class="sc-timer">00:00</span>
+        <span id="hud-score-right" class="sc-right">LIVES 3</span>
+      </div>
+      <div class="hud-med-pill" title="Active Medkits around the arena">
+        <span class="cross-icon">✚</span> <b id="hud-med-count">7/7</b> SPOTS
+      </div>
+    </div>
+
+    <!-- Top Right Controls -->
+    <div class="hud-top-right">
+      <button id="btn-ar-toggle" class="hud-chip">AR CAM</button>
+      <button id="btn-pause" class="hud-chip">❚❚</button>
+    </div>
+
+    <!-- Circular Radar / Minimap with Medkit Spots -->
+    <div class="radar-wrap">
+      <canvas id="radar-canvas" width="136" height="136"></canvas>
+      <div class="radar-caption">RADAR · ✚ MEDKITS</div>
+    </div>
+
+    <!-- Nearest Medkit Compass Indicator -->
+    <div id="medkit-tracker" class="medkit-tracker">
+      <span class="med-arrow">▲</span> ✚ <strong>CENTER PAD</strong> · 12m
+    </div>
+
+    <!-- Kill / Tag Feed -->
+    <div id="kill-feed" class="kill-feed"></div>
+
+    <!-- Signature Tag Card Popup -->
+    <div id="tag-card-popup" class="tag-card-popup"></div>
+
+    <!-- Center Crosshair & Heat Arc -->
+    <div class="reticle-wrap">
+      <svg class="reticle-svg" viewBox="0 0 60 60">
+        <circle cx="30" cy="30" r="22" class="ret-ring-bg" />
+        <circle cx="30" cy="30" r="22" id="reticle-heat-arc" class="ret-ring-heat" stroke-dasharray="138" stroke-dashoffset="138" />
+        <line x1="30" y1="13" x2="30" y2="21" class="ret-tick" />
+        <line x1="30" y1="39" x2="30" y2="47" class="ret-tick" />
+        <line x1="13" y1="30" x2="21" y2="30" class="ret-tick" />
+        <line x1="39" y1="30" x2="47" y2="30" class="ret-tick" />
+        <circle cx="30" cy="30" r="2.2" class="ret-dot" />
+      </svg>
+      <div id="hitmarker" class="hitmarker"></div>
+    </div>
+
+    <!-- Bottom Left Vitals -->
+    <div class="hud-bottom-left">
+      <div class="vital-row shield">
+        <span class="v-label">SH</span>
+        <div class="v-track"><div id="hud-sh-fill" class="v-fill sh"></div></div>
+        <span id="hud-sh-text" class="v-num">25</span>
+      </div>
+      <div class="vital-row hp">
+        <span class="v-label">HP</span>
+        <div class="v-track"><div id="hud-hp-fill" class="v-fill hp"></div></div>
+        <span id="hud-hp-text" class="v-num">100</span>
+      </div>
+    </div>
+
+    <!-- Bottom Center Tactical Equipment -->
+    <div class="hud-utilities">
+      <button id="btn-cool" class="util-btn ready" title="Cooldown Device">
+        <span class="u-ico">❄</span>
+        <span class="u-lbl">COOL</span>
+        <b id="cd-cool" class="u-key">Q</b>
+      </button>
+      <button id="btn-flash" class="util-btn ready" title="Flashbang">
+        <span class="u-ico">✦</span>
+        <span class="u-lbl">FLASH</span>
+        <b id="cd-flash" class="u-key">F</b>
+      </button>
+      <button id="btn-spray" class="util-btn ready" title="Emergency Med-Spray">
+        <span class="u-ico">✚</span>
+        <span class="u-lbl">SPRAY</span>
+        <b id="cd-spray" class="u-key">C·1</b>
+      </button>
+    </div>
+
+    <!-- Bottom Right Weapon & Heat Gauge -->
+    <div class="hud-bottom-right">
+      <div id="hud-weapon-name" class="wp-name">VIPER</div>
+      <div id="hud-weapon-trait" class="wp-trait">DEADSHOT CRIT</div>
+      <div class="heat-track"><div id="hud-heat-fill" class="heat-fill"></div></div>
+      <div class="wp-keys"><span>1</span>VIPER · <span>2</span>PULSE · <span>3</span>RAIL · <span>4</span>SCATTER</div>
+    </div>
+
+    <!-- Mobile Touch Controls (auto-visible on touch screens) -->
+    <div id="touch-move" class="touch-move">MOVE</div>
+    <button id="touch-fire" class="touch-fire">FIRE</button>
+  </section>
+
+  <!-- ==================== PAUSE OVERLAY ==================== -->
+  <section id="pause-screen" class="screen modal-layer">
+    <div class="modal-card">
+      <h2>PAUSED</h2>
+      <p>Medkit spots stay marked on your radar. Double-click the arena to toggle mouse-lock aiming.</p>
+      <div class="modal-actions">
+        <button id="btn-resume" class="cta-btn">RESUME</button>
+        <button id="btn-quit" class="ghost-btn lg">RETURN TO LOBBY</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== GAME OVER OVERLAY ==================== -->
+  <section id="gameover-screen" class="screen modal-layer">
+    <div class="modal-card">
+      <div id="go-title" class="go-title">MATCH COMPLETE</div>
+      <div class="go-stats">
+        <div><span id="go-tags">0</span><small>TAGS</small></div>
+        <div><span id="go-medkits">0</span><small>MEDKITS</small></div>
+        <div><span id="go-streak">0</span><small>BEST STREAK</small></div>
+      </div>
+      <div id="go-rewards" class="go-rewards">+80 XP · +40 L-BUCKS</div>
+      <div class="modal-actions">
+        <button id="btn-rematch" class="cta-btn">PLAY AGAIN</button>
+        <button id="btn-go-lobby" class="ghost-btn lg">LOBBY</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
